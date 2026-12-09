@@ -19,3 +19,9 @@ dependencies {
     implementation 'io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1'
     implementation 'androidx.core:core:1.15.0'
 }
+
+// Kotlin 1.8+ merges jdk7/jdk8 into kotlin-stdlib; avoid duplicate 1.7 transitive jars.
+configurations.configureEach {
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+}
