@@ -5,6 +5,7 @@ import threading
 import time
 import webbrowser
 import uvicorn
+from app.server import app as application
 
 
 def main():
@@ -25,7 +26,7 @@ def main():
                 except OSError:
                     time.sleep(.1)
         threading.Thread(target=opener,daemon=True).start()
-    uvicorn.run('app.server:app',host='127.0.0.1',port=args.port,log_level='warning')
+    uvicorn.run(application, host='127.0.0.1', port=args.port, log_level='warning', loop='asyncio', http='h11', ws='none', lifespan='on')
 
 if __name__=='__main__':
     main()
