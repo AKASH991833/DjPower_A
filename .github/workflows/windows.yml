@@ -23,6 +23,15 @@ jobs:
         run: python -m pytest -q
       - name: Build portable application
         run: pyinstaller --noconfirm --clean --onedir --name DjPower_A --add-data "web;web" --collect-all yt_dlp launcher.py
+      - name: Bundle FFmpeg for video/audio conversion
+        shell: pwsh
+        run: |
+          choco install ffmpeg -y --no-progress
+          $candidate = Get-ChildItem 'C:\ProgramData\chocolatey\lib\ffmpeg' -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          if (-not $candidate) { throw "FFmpeg executable not found after installation" }
+          Copy-Item $candidate.FullName dist/DjPower_A/ffmpeg.exe
+          $probe = Get-ChildItem 'C:\ProgramData\chocolatey\lib\ffmpeg' -Recurse -Filter ffprobe.exe | Select-Object -First 1
+          if ($probe) { Copy-Item $probe.FullName dist/DjPower_A/ffprobe.exe }
       - name: Upload Windows app
         uses: actions/upload-artifact@v4
         with:
