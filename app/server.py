@@ -4,6 +4,10 @@ Use only for videos you own or are permitted to save.
 """
 from __future__ import annotations
 import asyncio
+import hashlib
+import hmac
+import secrets
+import mimetypes
 import json
 import os
 import shutil
@@ -36,6 +40,8 @@ DEFAULT_DOWNLOADS = Path.home() / 'Downloads' / 'DjPower_A'
 DB = DATA_DIR / 'library.sqlite3'
 TASKS: dict[str,dict] = {}
 TASK_LOCK = threading.RLock()
+MEDIA_SECRET = secrets.token_bytes(32)
+MEDIA_MAP: dict[str, Path] = {}
 
 app = FastAPI(title='DjPower_A', docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -230,9 +236,28 @@ def library(folder: str = str(DEFAULT_DOWNLOADS)):
     # Only show files inside the chosen media directory, do not serve raw files over HTTP.
     if not p.is_dir(): return []
     extensions={'.mp4','.mkv','.webm','.mp3','.m4a','.flac','.wav','.ogg','.opus','.mov'}
-    return [{'name':f.name,'path':str(f),'size':f.stat().st_size,'size_label':display_size(f.stat().st_size)}
-            for f in sorted(p.iterdir(),key=lambda x:x.stat().st_mtime,reverse=True)
-            if f.is_file() and f.suffix.lower() in extensions][:300]
+    found=[]
+    for f in sorted(p.iterdir(), key=lambda x:x.stat().st_mtime, reverse=True):
+        if not f.is_file() or f.is_symlink() or f.suffix.lower() not in extensions:
+            continue
+        f=f.resolve()
+        token=hmac.new(MEDIA_SECRET, str(f).encode(), hashlib.sha256).hexdigest()
+        MEDIA_MAP[token]=f
+        found.append({'id': token,'name':f.name,'path':str(f),'size':f.stat().st_size,
+                      'size_label':display_size(f.stat().st_size),'media_url':f'/api/media/{token}'})
+        if len(found)>=300:break
+    return found
+
+
+@app.get('/api/media/{token}')
+def play_media(token: str):
+    if len(token)!=64 or any(x not in '0123456789abcdef' for x in token):
+        raise HTTPException(404,'Media not found')
+    f=MEDIA_MAP.get(token)
+    if not f or not f.is_file() or f.is_symlink():
+        raise HTTPException(404,'Media not found')
+    mime=mimetypes.guess_type(f.name)[0] or 'application/octet-stream'
+    return FileResponse(f,media_type=mime,filename=None)
 
 
 if WEB_DIR.is_dir():
