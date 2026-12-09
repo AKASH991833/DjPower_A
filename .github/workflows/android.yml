@@ -6,6 +6,8 @@ on:
     paths:
       - 'android/**'
       - '.github/workflows/android.yml'
+permissions:
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -30,3 +32,11 @@ jobs:
           name: DjPower_A-Android-debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 30
+
+      - name: Publish direct Android APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk DjPower_A.apk
+          unzip -t DjPower_A.apk
+          gh release create "android-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" DjPower_A.apk --target "$GITHUB_SHA" --title "DjPower_A Android (debug APK)" --notes "Debug-signed APK. Physical device compatibility not yet verified." --prerelease --latest=false
