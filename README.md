@@ -42,24 +42,20 @@ pyinstaller --noconfirm --onedir --name DjPower_A --add-data "web;web" --collect
 
 `dist/DjPower_A/DjPower_A.exe` is a portable executable. **FFmpeg must still be installed** or bundled separately; the EXE is not a complete installer.
 
-## Android — native standalone APK (early alpha)
+## Android native app (prototype)
 
-`android/` is a native Java Android application using the `youtubedl-android` library and FFmpeg. It can analyze individual videos, show reported format sizes, download videos or full playlists to app-specific storage, play files offline, and play audio with a notification-backed foreground service. It does **not** require a running Windows PC.
-
-The Android interface currently uses translucent glass-style cards and a separate native video/audio player. **Android APK has not been compiled or device-tested in this environment.** It is an early alpha, not production-ready.
-
-Run GitHub Actions **Build Android APK**, or with Android SDK + Gradle 8.9 installed:
+A native Android project is included under `android/`. It uses the Android yt-dlp wrapper and FFmpeg to download directly **on the phone**, and an Android service for audio playback with media notifications. It offers a glossy Java UI, reported/estimated per-stream video sizes, audio conversion, playlist modes, local library, and offline player. Use GitHub Actions **Build Android APK** or build with JDK 17, Android SDK 35, and Gradle 8.10.2:
 
 ```bash
 cd android
-gradle :app:assembleDebug
+gradle assembleDebug
 ```
 
-Find `android/app/build/outputs/apk/debug/app-debug.apk`. Downloads are in the app-specific external downloads directory and are removed if app data is uninstalled. API/device support and FFmpeg compatibility require physical device testing.
+**Limitations:** The debug APK has not been verified on a physical Android device. Video stream size may exclude audio, and 8K/HDR playback is not guaranteed. Android's VideoView may not decode every format. This is not yet a stable app-store release.
 
 ## Features still to implement
 
-- Android playlist item selection, persistent foreground downloading across process death, Media3 video playback, and full MediaSession/lock screen controls.
+- Reliable Android background downloading, Android Media3 video decoding and full media-session controls.
 - Windows native player with reliable background audio and video acceleration, pause/cancel download queue.
 - Full installer with FFmpeg bundling, accurate per-playlist total size, automatic updates, true 10-band DSP equalizer, casting, full 8K HDR compatibility testing.
 
