@@ -13,7 +13,7 @@ import android.widget.*;
 import android.content.Context;
 import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
-import com.yausername.youtubedl_android.ffmpeg.FFmpeg;
+import com.yausername.ffmpeg.FFmpeg;
 import com.yausername.youtubedl_android.mapper.VideoFormat;
 import com.yausername.youtubedl_android.mapper.VideoInfo;
 import java.io.File;
@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
         YoutubeDLRequest request=new YoutubeDLRequest(s);request.addOption("-o",new File(folder,"%(title).160B [%(id)s].%(ext)s").getAbsolutePath());request.addOption("--continue");request.addOption("--no-overwrites");if(playlist)request.addOption("--yes-playlist");else request.addOption("--no-playlist");
         if(audio){request.addOption("-x");request.addOption("--audio-format","mp3");request.addOption("--audio-quality","0");request.addOption("-f","bestaudio/best");}
         else {String fmt=chosen!=null && !playlist?chosen.getFormatId()+"+bestaudio/best":"bestvideo+bestaudio/best";request.addOption("-f",fmt);request.addOption("--merge-output-format","mp4");}
-        YoutubeDL.getInstance().execute(request,(p,eta,line)->{runOnUiThread(()->{progress.setProgress(Math.round(p));status.setText(String.format(Locale.US,"%.1f%% · ETA %ds · %s",p,eta,line==null?"":line));});return kotlin.Unit.INSTANCE;},PROCESS);
+        YoutubeDL.getInstance().execute(request,PROCESS,(p,eta,line)->{runOnUiThread(()->{progress.setProgress(Math.round(p));status.setText(String.format(Locale.US,"%.1f%% · ETA %ds · %s",p,eta,line==null?"":line));});return kotlin.Unit.INSTANCE;});
         msg("Download completed. Open My Media Library.");runOnUiThread(this::refreshLibrary);
     }catch(Exception e){msg("Download failed: "+e.getMessage());}finally{busy=false;}}).start();}
     private void refreshLibrary(){library.removeAllViews();File[] fs=folder.listFiles();if(fs==null||fs.length==0){library.addView(UI.text(this,"Nothing downloaded yet.",13,UI.MUTED,false));return;}Arrays.sort(fs,(a,b)->Long.compare(b.lastModified(),a.lastModified()));int count=0;for(File f:fs){if(!f.isFile() || !(f.getName().matches("(?i).*\\.(mp3|m4a|opus|flac|wav|mp4|mkv|webm|mov)$")))continue;if(count++>200)break;TextView item=UI.text(this,(f.getName().matches("(?i).*\\.(mp3|m4a|opus|flac|wav)$")?"♫ ":"▶ ")+f.getName()+"\n"+size(f.length()),13,Color.WHITE,false);UI.pad(item,this,14,14);item.setBackground(UI.bg(0x2DFFFFFF,0x44FFFFFF,12,this));library.addView(item,UI.margin(this,9));item.setOnClickListener(v->{Intent i=new Intent(this,PlayerActivity.class);i.putExtra("path",f.getAbsolutePath());startActivity(i);});}}
